@@ -1,0 +1,63 @@
+import sys
+
+def solve():
+    # Use fast I/O for large constraints
+    input = sys.stdin.read().split()
+    if not input:
+        return
+    
+    ptr = 0
+    t = int(input[ptr])
+    ptr += 1
+    results = []
+
+    for _ in range(t):
+        n = int(input[ptr])
+        ptr += 1
+        f = []
+        for i in range(n):
+            f.append(int(input[ptr]))
+            ptr += 1
+        
+        # We'll store a_1 to a_n in a list (1-indexed for clarity with the problem)
+        a = [0] * (n + 1)
+        
+        # 1. Calculate a_i for 2 <= i <= n-1 using second difference
+        # f[i] in code is f(i+1) in math because of 0-indexing
+        for i in range(2, n):
+            # Formula: 2*a_i = f(i-1) - 2*f(i) + f(i+1) 
+            # Note: The problem formula is f(x) = sum a_i * |i-x|
+            # f(i+1) - 2f(i) + f(i-1) = 2*a_i
+            val = f[i] - 2*f[i-1] + f[i-2]
+            a[i] = val // 2
+            
+        # 2. Solve for a_1 and a_n
+        # Let S = sum of a_2...a_{n-1}
+        S_mid = sum(a[2:n])
+        
+        # From Delta f(1) = f(2) - f(1):
+        # f(2) - f(1) = (a_2 + a_3 + ... + a_n) - a_1
+        # f(2) - f(1) = (S_mid + a_n) - a_1  =>  a_n - a_1 = f(2) - f(1) - S_mid
+        
+        # From Delta f(n-1) = f(n) - f(n-1):
+        # f(n) - f(n-1) = a_n - (a_1 + a_2 + ... + a_{n-1})
+        # f(n) - f(n-1) = a_n - (a_1 + S_mid)  =>  a_n - a_1 = f(n) - f(n-1) + S_mid
+        
+        # Wait, there's a more direct way:
+        # f(1) = 0*a_1 + 1*a_2 + 2*a_3 + ... + (n-1)*a_n
+        # f(n) = (n-1)*a_1 + (n-2)*a_2 + ... + 0*a_n
+        
+        sum_weighted_mid_f1 = sum(a[i] * (i-1) for i in range(2, n))
+        # f(1) = sum_weighted_mid_f1 + (n-1)*a_n
+        a[n] = (f[0] - sum_weighted_mid_f1) // (n - 1)
+        
+        sum_weighted_mid_fn = sum(a[i] * (n-i) for i in range(2, n))
+        # f(n) = (n-1)*a_1 + sum_weighted_mid_fn
+        a[1] = (f[n-1] - sum_weighted_mid_fn) // (n - 1)
+        
+        results.append(" ".join(map(str, a[1:])))
+
+    sys.stdout.write("\n".join(results) + "\n")
+
+if __name__ == "__main__":
+    solve()
